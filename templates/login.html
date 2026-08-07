@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login | DBMS Canteen</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #00b09b, #96c93d);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+    }
+    .login-container {
+      background: #fff;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      width: 350px;
+      text-align: center;
+      animation: fadeIn 0.8s ease-in-out;
+    }
+    h2 {
+      color: #333;
+      margin-bottom: 20px;
+    }
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: 0.3s;
+    }
+    input:focus {
+      border-color: #00b09b;
+      box-shadow: 0 0 5px #00b09b;
+      outline: none;
+    }
+    button {
+      width: 95%;
+      padding: 10px;
+      border: none;
+      background: linear-gradient(135deg, #00b09b, #96c93d);
+      color: white;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    button:hover {
+      transform: scale(1.03);
+    }
+    a {
+      color: #00b09b;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .flash {
+      margin-top: 10px;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .flash.success { background: #d4edda; color: #155724; }
+    .flash.danger { background: #f8d7da; color: #721c24; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-container">
+    <h2>🍴 DBMS Canteen Login</h2>
+    <form method="POST" action="{{ url_for('login') }}">
+      <input type="text" name="srn" placeholder="Enter SRN" required><br>
+      <input type="password" name="password" placeholder="Enter Password" required><br>
+      <button type="submit">Login</button>
+    </form>
+    <p>New user? <a href="{{ url_for('register') }}">Register here</a></p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    </div>
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+    (function() {
+      // Save original alert
+      const oldAlert = window.alert;
+      
+      // Intercept alerts and replace with toast popup
+      window.alert = function(message) {
+        showToast(message, "info");
+        oldAlert(message); // comment this line if you want to hide the default alert
+      };
+
+      window.showToast = function(message, type="info") {
+        const toast = document.createElement("div");
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        document.getElementById("toastContainer").appendChild(toast);
+        setTimeout(() => toast.classList.add("show"), 100);
+        setTimeout(() => toast.classList.remove("show"), 3500);
+        setTimeout(() => toast.remove(), 4000);
+      };
+    })();
+    </script>
+
+    <style>
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .toast {
+      opacity: 0;
+      transform: translateX(100%);
+      background: linear-gradient(135deg, #36d1dc, #5b86e5);
+      color: white;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      transition: all 0.4s ease;
+      min-width: 250px;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    </style>
+
+</body>
+</html>

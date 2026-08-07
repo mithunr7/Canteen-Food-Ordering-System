@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard | DBMS Canteen</title>
+  <style>
+    body { font-family: 'Poppins', sans-serif; background:#f4f6f8; margin:20px; }
+    h1 { text-align:center; color:#185a9d; }
+    .section { background:#fff; padding:16px; border-radius:10px; box-shadow:0 4px 10px rgba(0,0,0,0.08); margin-bottom:18px; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; }
+    th, td { padding:8px 10px; border-bottom:1px solid #eee; text-align:left; }
+    th { background:#4caf50; color:#fff; }
+    .small { font-size:13px; color:#666; }
+    .btn { padding:6px 10px; border-radius:6px; border:none; cursor:pointer; }
+    .btn-primary { background:#4caf50; color:#fff; }
+    .btn-danger { background:#dc3545; color:#fff; }
+    .form-inline { display:flex; gap:8px; align-items:center; }
+    input[type="text"], input[type="number"], select { padding:6px 8px; border-radius:6px; border:1px solid #ccc; }
+    .topnav { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    a { color:#185a9d; text-decoration:none; font-weight:600; }
+    .flash { margin-top:8px; padding:8px; border-radius:6px; }
+    .success { background:#d4edda; color:#155724; }
+    .danger { background:#f8d7da; color:#721c24; }
+  </style>
+</head>
+<body>
+  <div class="topnav">
+    <div><h1>Admin Dashboard</h1></div>
+    <div>
+      Logged in as <strong>{{ session['user_name'] }}</strong> ({{ session['srn'] }}) |
+      <a href="{{ url_for('menu') }}">Back to Menu</a>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="section">
+    <h3>All Orders</h3>
+    <table>
+      <tr><th>OrderID</th><th>User</th><th>Venue</th><th>Date</th><th>Status</th><th>Token</th><th>Amount</th><th>Action</th></tr>
+      {% for o in orders %}
+      <tr>
+        <td>{{ o.OrderID }}</td>
+        <td>{{ o.SRN }}</td>
+        <td>{{ o.VenueName }}</td>
+        <td class="small">{{ o.OrderDateTime }}</td>
+        <td>{{ o.Status }}</td>
+        <td>{{ o.TokenNo }}</td>
+        <td>₹{{ o.Amount }}</td>
+        <td>
+          <form class="form-inline" method="POST" action="{{ url_for('admin_update_order_status') }}">
+            <input type="hidden" name="order_id" value="{{ o.OrderID }}">
+            <select name="status">
+              <option value="Pending" {% if o.Status=='Pending' %}selected{% endif %}>Pending</option>
+              <option value="Confirmed" {% if o.Status=='Confirmed' %}selected{% endif %}>Confirmed</option>
+              <option value="Completed" {% if o.Status=='Completed' %}selected{% endif %}>Completed</option>
+              <option value="Cancelled" {% if o.Status=='Cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
+            <button class="btn btn-primary" type="submit">Update</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="section">
+    <h3>Menu Items</h3>
+    <table>
+      <tr><th>ItemID</th><th>Name</th><th>Price</th><th>Available</th><th>Action</th></tr>
+      {% for m in menu_items %}
+      <tr>
+        <td>{{ m.ItemID }}</td>
+        <td>{{ m.ItemName }}</td>
+        <td>₹{{ m.Price }}</td>
+        <td>{{ 'Yes' if m.Availability else 'No' }}</td>
+        <td>
+          <form class="form-inline" method="POST" action="{{ url_for('admin_update_menu_item') }}">
+            <input type="hidden" name="item_id" value="{{ m.ItemID }}">
+            <input type="text" name="price" placeholder="price" style="width:80px;">
+            <select name="availability">
+              <option value="1" {% if m.Availability %}selected{% endif %}>Available</option>
+              <option value="0" {% if not m.Availability %}selected{% endif %}>Unavailable</option>
+            </select>
+            <button class="btn btn-primary" type="submit">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="section">
+    <h3>Feedback</h3>
+    <table>
+      <tr><th>FeedbackID</th><th>User</th><th>Venue</th><th>Rating</th><th>Comments</th><th>OrderID</th></tr>
+      {% for f in feedbacks %}
+      <tr>
+        <td>{{ f.FeedbackID }}</td>
+        <td>{{ f.SRN }}</td>
+        <td>{{ f.VenueName }}</td>
+        <td>{{ f.Rating }}</td>
+        <td>{{ f.Comments }}</td>
+        <td>{{ f.OrderID }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="section">
+    <h3>Users (Add Balance)</h3>
+    <form method="POST" action="{{ url_for('admin_add_balance') }}" class="form-inline">
+      <select name="target_srn" required>
+        <option value="">Select user</option>
+        {% for u in users %}
+          <option value="{{ u.SRN }}">{{ u.Name }} ({{ u.SRN }}) — ₹{{ u.Balance }}</option>
+        {% endfor %}
+      </select>
+      <input type="number" name="amount" step="0.01" placeholder="Amount" required>
+      <button class="btn btn-primary" type="submit">Add Balance</button>
+    </form>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Menu</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f9f9f9; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    th, td { padding: 12px; border: 1px solid #ddd; text-align: center; }
+    th { background-color: #f2f2f2; font-weight: bold; }
+    input[type="number"] { width: 60px; text-align: center; padding: 4px; border-radius: 5px; border: 1px solid #ccc; }
+    button { background-color: #28a745; color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 5px; transition: 0.2s; }
+    button:hover { background-color: #218838; }
+    button:disabled { background-color: #aaa; cursor: not-allowed; }
+    a { text-decoration: none; color: #007bff; }
+    a:hover { text-decoration: underline; }
+    #balanceDisplay { margin-left: 10px; font-weight: bold; }
+    #paymentModal {
+      display: none;
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center; align-items: center;
+    }
+    .modal-content {
+      background: white; padding: 20px; border-radius: 10px;
+      text-align: center; width: 300px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Menu</h2>
+  <p>
+    Logged in as <strong>{{ session['user_name'] }}</strong> ({{ session['srn'] }}) |
+    <a href="{{ url_for('logout') }}">Logout</a> |
+    <a href="{{ url_for('orders') }}">View Orders</a> |
+    <a href="{{ url_for('feedback') }}">Feedback</a> |
+
+    {% if session['role'] == 'Admin' %}
+      <a href="{{ url_for('admin_dashboard') }}" style="background:#ff9800; padding:6px 12px; border-radius:5px; color:white;">Admin Panel</a> |
+    {% endif %}
+
+    <button onclick="checkBalance()">Check Balance</button>
+    <span id="balanceDisplay">💰₹{{ balance }}</span>
+  </p>
+
+
+  <table>
+    <tr>
+      <th>Item</th>
+      <th>Venue</th>
+      <th>Price</th>
+      <th>Availability</th>
+      <th>Quantity</th>
+      <th>Action</th>
+    </tr>
+    {% for item in menu_items %}
+    <tr>
+      <td>{{ item.ItemName }}</td>
+      <td>{{ item.VenueName }}</td>
+      <td>₹{{ item.Price }}</td>
+      <td>{{ 'Available' if item.Availability else 'Unavailable' }}</td>
+      <td><input type="number" id="qty_{{ item.ItemID }}" min="1" value="1"></td>
+      <td>
+        {% if item.Availability %}
+        <button onclick="openPaymentModal({{ item.ItemID }}, '{{ item.ItemName }}', {{ item.Price }})">Order</button>
+        {% else %}
+        <button disabled>Unavailable</button>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <!-- Payment Modal -->
+  <div id="paymentModal">
+    <div class="modal-content">
+      <h3 id="paymentItemName">Select Payment Method</h3>
+      <p id="paymentItemPrice"></p>
+      <select id="paymentMode">
+        <option value="UPI">UPI</option>
+        <option value="Card">Card</option>
+        <option value="Cash">Cash</option>
+      </select>
+      <br><br>
+      <button onclick="confirmPayment()">Confirm</button>
+      <button style="background-color:#dc3545;" onclick="closePaymentModal()">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    let currentItemId = null;
+    let currentItemName = '';
+    let currentItemPrice = 0;
+
+    function openPaymentModal(itemId, itemName, price) {
+      currentItemId = itemId;
+      currentItemName = itemName;
+      currentItemPrice = price;
+
+      document.getElementById('paymentItemName').innerText = itemName;
+      document.getElementById('paymentItemPrice').innerText = `Price: ₹${price.toFixed(2)}`;
+      document.getElementById('paymentModal').style.display = 'flex';
+    }
+
+    function closePaymentModal() {
+      document.getElementById('paymentModal').style.display = 'none';
+    }
+
+    async function confirmPayment() {
+      const qty = document.getElementById(`qty_${currentItemId}`).value;
+      const paymentMode = document.getElementById('paymentMode').value;
+
+      const data = {
+        item_id: currentItemId,
+        quantity: qty,
+        venue_id: 1,
+        payment_mode: paymentMode
+      };
+
+      try {
+        const response = await fetch('/place_order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          alert(result.message || "Order placed!");
+          if (result.balance !== undefined && result.balance !== null) {
+            document.getElementById("balanceDisplay").innerText = `💰₹${result.balance.toFixed(2)}`;
+          }
+        } else {
+          alert(result.message || "Error placing order!");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Error placing order!");
+      } finally {
+        closePaymentModal();
+      }
+    }
+
+    async function checkBalance() {
+      try {
+        const response = await fetch('/check_balance');
+        const result = await response.json();
+        if (result.balance !== undefined) {
+          document.getElementById("balanceDisplay").innerText = `💰₹${result.balance.toFixed(2)}`;
+        } else {
+          alert(result.error || "Error retrieving balance!");
+        }
+      } catch (err) {
+        alert("Error connecting to server!");
+        console.error(err);
+      }
+    }
+
+    window.onclick = function(event) {
+      const modal = document.getElementById('paymentModal');
+      if (event.target === modal) modal.style.display = 'none';
+    }
+  </script>
+</body>
+</html>

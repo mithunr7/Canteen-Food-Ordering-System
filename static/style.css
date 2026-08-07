@@ -1,0 +1,18 @@
+body {
+  font-family: Arial, sans-serif;
+  margin: 30px;
+  background-color: #f9f9f9;
+}
+input, select, textarea, button {
+  margin: 5px 0;
+  padding: 8px;
+}
+.flash {
+  margin: 10px 0;
+  padding: 8px;
+  border-radius: 5px;
+}
+.flash.success { background-color: #d4edda; color: #155724; }
+.flash.danger { background-color: #f8d7da; color: #721c24; }
+.flash.warning { background-color: #fff3cd; color: #856404; }
+.flash.info { background-color: #cce5ff; color: #004085; }
